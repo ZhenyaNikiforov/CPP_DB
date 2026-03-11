@@ -99,9 +99,9 @@ public:
 		std::cout << "Klient s id: " << idClient << " udalen!" << std::endl;
 	}
 
-	void clientSearch(std::string name, std::string surname, std::string email, int number) {
+	pqxx::result clientSearch(std::string name, std::string surname, std::string email, int number) {
 		pqxx::work tx(*this->connectium);
-		pqxx::result rs = tx.exec_params(R"(
+		return tx.exec_params(R"(
 		SELECT client.name, client.surname, client.email, phone.number
 		FROM client
 		LEFT JOIN phone ON client.id = phone.client_id
@@ -110,13 +110,6 @@ public:
 		OR client.email = $3
 		OR phone.number = $4
 		)", name, surname, email, number);
-
-		for (auto const& row : rs) {
-			std::cout << "Imya: " << row["name"].as<std::string>()
-				<< ", Familiya: " << row["surname"].as<std::string>()
-				<< ", Pochta: " << row["email"].as<std::string>()
-				<< ", Telefon: " << row["number"].as<int>() << std::endl;
-		};
 
 		tx.commit();
 	};
@@ -138,8 +131,15 @@ int main(){
 	  request.clientUpdate("Misha", "Sidorov", "MishaSidorov@mail.ru", 2);
 	  request.phoneDelete(3);
 	  request.clientDelete(2);
-	  request.clientSearch("", "Ivanova", "", 0000);
-	  
+
+	  pqxx::result rs = request.clientSearch("", "Ivanova", "", 0000);
+
+	  for (auto const& row : rs) {
+		  std::cout << "Imya: " << row["name"].as<std::string>()
+			  << ", Familiya: " << row["surname"].as<std::string>()
+			  << ", Pochta: " << row["email"].as<std::string>()
+			  << ", Telefon: " << row["number"].as<int>() << std::endl;
+	  };
   }
   catch (const std::invalid_argument& e) {
 	  std::cout << "Oshibka! " << e.what() << std::endl;
